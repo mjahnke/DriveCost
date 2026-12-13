@@ -1,0 +1,16 @@
+# DriveCost 0.2
+Single-user Fahrzeugkostenverwaltung, SQLite und lokale OCR. Für einen HTTPS-Reverse-Proxy vorgesehen; kein direkter öffentlicher Backend-Port.
+
+## Installation
+DNS A/AAAA für die eigene Domain auf den Server setzen. TCP 80/443 freigeben. Docker und Compose installieren. `cp .env.example .env`, `chmod 600 .env`, Domain und individuellen Benutzernamen eintragen. Passwort mit `openssl rand -hex 32` erzeugen und in ADMIN_PASSWORD eintragen. `docker compose up -d --build`. Caddy bezieht automatisch TLS-Zertifikate, sofern DNS und Erreichbarkeit stimmen. Im Browser https://<eigene-domain> öffnen. Kein öffentliches Registrierungsformular. Bei vorhandenem Reverse-Proxy Caddy weglassen und Backend nur über internes Docker-Netz bzw. Loopback anbinden; PUBLIC_ORIGIN muss exakt der öffentlichen HTTPS-Adresse entsprechen.
+
+## Funktionen
+Monatsbuchungen: Fahrzeug, Kategorie Leasing/Versicherung, Betrag, erste Fälligkeit, optional Ende. Monatlich am Tag der ersten Fälligkeit, bei kürzeren Monaten am letzten Tag. Fehlende fällige Monate werden nachgeholt, auch nach Neustart. Buchungsjournal verhindert doppelte automatische Buchungen (auch nach manuellem Löschen einer Buchung). Bestehende manuelle Buchungen werden nicht automatisch erkannt. Beenden verhindert künftige Fälligkeiten, bisherige bleiben erhalten. Keine Banktransaktion. Zeitzone Europe/Berlin.
+Vergleich: Zeitraum im Dashboard wählen, Ist-Fahrzeug, passende Monatsanzahl, Kraftstoff-/Stromverbrauch und Preise sowie Fixkosten eingeben. Vergleich nutzt dokumentierte Kilometerstände; Zeitraumgrenzen zwischen Messungen sind ungenau. Keine Hochrechnung fehlender Ist-Kosten. Simulation wird nicht gespeichert.
+OCR: JPEG/PNG, maximal 15 MiB, lokale Erkennung; Werte prüfen. HEIC ggf. vorher konvertieren.
+
+## Update und Backup
+Vor Update alte Anwendung stoppen, komplettes Datenvolume sichern. Gleichen Compose-Projektnamen und Volume beibehalten, neue Dateien einspielen und .env konfigurieren. Schema wird beim Start erweitert. Beispiel für Standard-Projektnamen drivecost: `docker compose stop drivecost` und `docker run --rm -v drivecost_drivecost-data:/source:ro -v "$PWD":/backup alpine tar czf /backup/drivecost-backup.tar.gz -C /source .`; danach `docker compose up -d`. Backup außerhalb des Servers verschlüsselt aufbewahren. Volume-Namen zuvor prüfen. Nie `down -v` für ein Update verwenden.
+
+## Sicherheit und Grenzen
+HTTPS, Secure/HttpOnly/SameSite-Strict Cookie, 12h Sitzung, Login-Drosselung global 10 Versuche/5 Minuten, Origin-Prüfung bei POST, Daten und Belege nur authentifiziert. Sitzungen verfallen bei Neustart. Passwort über Serverkonfiguration, keine Wiederherstellung per E-Mail. Keine MFA, keine unabhängige Sicherheitsprüfung. Globales Login-Limit kann auch legitime Anmeldungen kurzzeitig blockieren. CSP erlaubt aufgrund der bestehenden Oberfläche Inline-Skripte; zusätzliche Härtung erforderlich. Docker ohne Root für Backend, Ressourcenlimits und Uploadlimit. Für öffentliche Nutzung zusätzlich VPN/IP-Freigabe oder vorgeschaltete MFA empfohlen. Regelmäßig Images und Abhängigkeiten aktualisieren. Konfiguration und Backups nicht öffentlich bereitstellen. API-Test lokal mit `python test_api.py` (Port 18765 frei). Docker-Build, echtes TLS, Browser und OCR nicht end-to-end geprüft.
