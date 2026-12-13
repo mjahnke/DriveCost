@@ -1,0 +1,28 @@
+version: '2.4'
+services:
+  drivecost:
+    build: .
+    image: drivecost:local
+    user: '1000:1000'
+    environment:
+      PUBLIC_ORIGIN: https://drivecost.jahnke.com.de
+      ADMIN_USER: ${ADMIN_USER:?ADMIN_USER setzen}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD setzen}
+      TZ: Europe/Berlin
+    ports:
+      - '127.0.0.1:18080:8080'
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
